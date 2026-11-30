@@ -23,6 +23,13 @@ ota:
 wifi:
   ssid: !secret wifi_ssid
   password: !secret wifi_password
+  min_auth_mode: WPA2
+  on_connect:
+    # Show the IP address octet by octet once connected (like the legacy firmware).
+    - lambda: |-
+        id(seq_kind) = 1;
+        id(seq_step) = 0;
+    - component.update: flipdisp
   ap:
     ssid: "${name} fallback"
     password: !secret ap_password
@@ -40,6 +47,8 @@ time:
       - 1.europe.pool.ntp.org
       - 2.europe.pool.ntp.org
       - time-c.nist.gov
+    on_time_sync:
+      - component.update: flipdisp
 
 external_components:
   - source:
@@ -55,9 +64,166 @@ display:
     num_digits: 4
     pulse_length: 5ms
     update_interval: 2s
+    # Views (select "Display mode" index):
+    #   0 Auto (time, quiet at night)  1 Time  2 Min:Sec  3 Date  4 Year
+    #   5 IP (cycling octets)          6 Text  7 Off
+    # One-shot sequences (buttons / wifi connect) override the selection:
+    #   seq_kind 1 = IP octets 1..4, seq_kind 2 = day name -> DD MM -> YYYY
     lambda: |-
+      int view = id(display_mode).active_index().value_or(0);
+      if (id(seq_kind) == 1) {
+        view = 100 + id(seq_step);
+        if (++id(seq_step) >= 4) id(seq_kind) = 0;
+      } else if (id(seq_kind) == 2) {
+        view = 200 + id(seq_step);
+        if (++id(seq_step) >= 3) id(seq_kind) = 0;
+      } else if (view == 5) {
+        view = 100 + (id(ip_cycle)++ % 4);
+      }
+
+      if (view == 7) return;  // Off: all segments hidden
+      if (view == 6) {
+        it.print(id(custom_text).state.c_str());
+        return;
+      }
+      if (view >= 100 && view < 104) {
+        unsigned o[4] = {0, 0, 0, 0};
+        if (sscanf(id(ip_addr).state.c_str(), "%u.%u.%u.%u", &o[0], &o[1], &o[2], &o[3]) == 4)
+          it.printf("%4u", o[view - 100]);
+        else
+          it.print("----");
+        return;
+      }
+
       auto now = id(sntp_time).now();
-      if (now.is_valid())
-        it.strftime("%H%M", now);
-      else
+      if (!now.is_valid()) {
         it.print("----");
+        return;
+      }
+      switch (view) {
+        case 0:
+        case 1:
+          // Quiet night mode: only show tens of minutes -> far fewer flips.
+          if (view == 0 && id(quiet_night).state && (now.hour >= 22 || now.hour < 8))
+            it.printf("%2d%d_", now.hour, now.minute / 10);
+          else
+            it.printf("%2d%02d", now.hour, now.minute);
+          break;
+        case 2: it.strftime("%M%S", now); break;
+        case 3:
+        case 201: it.strftime("%d%m", now); break;
+        case 4:
+        case 202: it.strftime("%Y", now); break;
+        case 200: it.strftime("%a", now); break;
+      }
+
+globals:
+  - id: seq_kind
+    type: int
+    initial_value: "0"
+  - id: seq_step
+    type: int
+    initial_value: "0"
+  - id: ip_cycle
+    type: int
+    initial_value: "0"
+
+text_sensor:
+  - platform: wifi_info
+    ip_address:
+      id: ip_addr
+      name: IP address
+
+# Replaces the legacy websocket "D<x>" command.
+select:
+  - platform: template
+    id: display_mode
+    name: Display mode
+    icon: mdi:clock-digital
+    options: [Auto, Time, "Min:Sec", Date, Year, IP, Text, "Off"]
+    initial_option: Auto
+    optimistic: true
+    restore_value: true
+    on_value:
+      - component.update: flipdisp
+
+# Replaces the legacy "F" command; shown in display mode "Text".
+text:
+  - platform: template
+    id: custom_text
+    name: Custom text
+    mode: text
+    max_length: 4
+    initial_value: "HI"
+    optimistic: true
+    restore_value: true
+    on_value:
+      - component.update: flipdisp
+
+switch:
+  - platform: template
+    id: quiet_night
+    name: Quiet night mode
+    icon: mdi:weather-night
+    optimistic: true
+    restore_mode: RESTORE_DEFAULT_ON
+    on_turn_on:
+      - component.update: flipdisp
+    on_turn_off:
+      - component.update: flipdisp
+
+number:
+  - platform: template
+    id: pulse_len
+    name: Pulse length
+    icon: mdi:timer-outline
+    unit_of_measurement: ms
+    entity_category: config
+    mode: box
+    min_value: 1
+    max_value: 20
+    step: 1
+    initial_value: 5
+    optimistic: true
+    restore_value: true
+    on_value:
+      - lambda: id(flipdisp).set_pulse_length((uint32_t) x);
+
+button:
+  - platform: template
+    name: Show date
+    icon: mdi:calendar
+    on_press:
+      - lambda: |-
+          id(seq_kind) = 2;
+          id(seq_step) = 0;
+      - component.update: flipdisp
+  - platform: template
+    name: Show IP
+    icon: mdi:ip-network
+    on_press:
+      - lambda: |-
+          id(seq_kind) = 1;
+          id(seq_step) = 0;
+      - component.update: flipdisp
+  - platform: template
+    name: Clear
+    icon: mdi:eraser
+    on_press:
+      - select.set:
+          id: display_mode
+          option: "Off"
+  - platform: template
+    name: Full refresh
+    icon: mdi:refresh
+    entity_category: config
+    on_press:
+      - lambda: id(flipdisp).force_refresh();
+  - platform: template
+    name: Segment test
+    icon: mdi:test-tube
+    entity_category: diagnostic
+    on_press:
+      - lambda: id(flipdisp).segment_test();
+  - platform: restart
+    name: Restart
