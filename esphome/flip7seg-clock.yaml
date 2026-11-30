@@ -40,3 +40,24 @@ time:
       - 1.europe.pool.ntp.org
       - 2.europe.pool.ntp.org
       - time-c.nist.gov
+
+external_components:
+  - source:
+      type: local
+      path: components
+
+display:
+  - platform: flip7seg
+    id: flipdisp
+    data_pin: GPIO5   # D1
+    clock_pin: GPIO4  # D2
+    latch_pin: GPIO12 # D6
+    num_digits: 4
+    pulse_length: 5ms
+    update_interval: 2s
+    lambda: |-
+      auto now = id(sntp_time).now();
+      if (now.is_valid())
+        it.strftime("%H%M", now);
+      else
+        it.print("----");
