@@ -7,3 +7,6 @@ web/execute_reflash
 web/mfsmaker
 web/page.mpfs
 web/pushtodev
+# ESPHome
+esphome/.esphome/
+esphome/secrets.yaml
