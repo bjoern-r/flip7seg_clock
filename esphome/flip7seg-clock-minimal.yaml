@@ -1,0 +1,63 @@
+# Minimal standalone config for the ESPHome (web) Device Builder.
+# Pulls the flip7seg display component straight from GitHub, so this one file
+# is all the builder needs. Uses the builder's own secrets.yaml
+# (wifi_ssid, wifi_password, api_encryption_key, ota_password).
+# The full-featured config with HA/web entities is flip7seg-clock.yaml.
+
+substitutions:
+  name: flip7seg-clock
+  friendly_name: Flip7Seg Clock
+
+esphome:
+  name: ${name}
+  friendly_name: ${friendly_name}
+
+esp8266:
+  board: d1_mini_lite # ESP8285, 1 MB flash
+
+external_components:
+  - source:
+      type: git
+      url: https://github.com/bjoern-r/flip7seg_clock
+      ref: esphome-port
+      path: esphome/components
+    components: [flip7seg]
+    refresh: 1d
+
+logger:
+
+api:
+  encryption:
+    key: !secret api_encryption_key
+
+ota:
+  - platform: esphome
+    password: !secret ota_password
+
+wifi:
+  ssid: !secret wifi_ssid
+  password: !secret wifi_password
+  min_auth_mode: WPA2
+
+time:
+  - platform: sntp
+    id: sntp_time
+    timezone: Europe/Berlin
+    on_time_sync:
+      - component.update: flipdisp
+
+display:
+  - platform: flip7seg
+    id: flipdisp
+    data_pin: GPIO5   # D1
+    clock_pin: GPIO4  # D2
+    latch_pin: GPIO12 # D6
+    num_digits: 4
+    pulse_length: 5ms
+    update_interval: 2s
+    lambda: |-
+      auto now = id(sntp_time).now();
+      if (now.is_valid())
+        it.printf("%2d%02d", now.hour, now.minute);
+      else
+        it.print("----");
