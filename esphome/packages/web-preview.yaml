@@ -1,0 +1,41 @@
+# Optional: live preview of the flip display on the device's web page.
+#
+# Enable in a device config with
+#   packages:
+#     web_preview: !include packages/web-preview.yaml
+#
+# Requirements:
+# - the display has id `flipdisp`
+# - flip7seg-preview.js sits next to the *main* config file. ESPHome resolves
+#   js_include relative to the main config, not to this package, so this
+#   package cannot be pulled from git on its own; copy both files.
+
+web_server:
+  version: 3
+  js_include: flip7seg-preview.js
+
+text_sensor:
+  - platform: template
+    id: display_segments
+    name: Display segments
+    icon: mdi:numeric
+    entity_category: diagnostic
+    update_interval: never
+
+# Publish only on change, so HA and the web page aren't spammed.
+# Format: one hex byte per digit (segments, 0bPABCDEFG, left to right), "/",
+# then one hex byte per digit with the "state known" mask.
+interval:
+  - interval: 500ms
+    then:
+      - lambda: |-
+          char buf[2 * 2 * 7 + 2];
+          char *p = buf;
+          const uint8_t n = id(flipdisp).get_num_digits();
+          for (uint8_t i = 0; i < n; i++)
+            p += sprintf(p, "%02X", id(flipdisp).get_segments(i));
+          *p++ = '/';
+          for (uint8_t i = 0; i < n; i++)
+            p += sprintf(p, "%02X", id(flipdisp).get_known(i));
+          if (id(display_segments).state != buf)
+            id(display_segments).publish_state(buf);

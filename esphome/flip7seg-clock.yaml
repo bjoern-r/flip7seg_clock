@@ -3,6 +3,10 @@ substitutions:
   friendly_name: Flip7Seg Clock
   timezone: Europe/Berlin
 
+packages:
+  # Optional live display preview on the web page; remove to disable.
+  web_preview: !include packages/web-preview.yaml
+
 esphome:
   name: ${name}
   friendly_name: ${friendly_name}

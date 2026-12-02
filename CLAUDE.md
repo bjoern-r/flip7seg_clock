@@ -32,6 +32,11 @@ Flash budget (ESP8285, 1 MB): ESPHome OTA sends the firmware gzip-compressed, so
   - Time: `sntp` with an IANA timezone.
   - Views: the display lambda is a small sequencer driven by the `display_mode` select plus `globals` (`seq_kind`/`seq_step`) for the one-shot IP and date sequences.
   - Control: HA API plus `web_server` entities.
+- `esphome/packages/web-preview.yaml` + `esphome/flip7seg-preview.js`: an optional package for a live SVG preview on the web page.
+  - Enable it with `packages: web_preview: !include packages/web-preview.yaml`.
+  - It adds a "Display segments" text sensor (hex `current_`/`known_` per digit, published on change) and `web_server: js_include`.
+  - `js_include` resolves relative to the *main* config, so the package can't be pulled from git on its own.
+- `esphome/flip7seg-clock-minimal.yaml`: single-file config for the ESPHome Device Builder. It pulls the component from GitHub (`esphome-port`), so component changes must be pushed before it sees them.
 
 ### Hardware protocol (shared by both firmwares)
 - **Wiring:** shift register (LSB first) on DATA=GPIO5, CLOCK=GPIO4, LATCH=GPIO12. GPIO2 is avoided because it drives the on-board LED.

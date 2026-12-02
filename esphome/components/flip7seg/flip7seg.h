@@ -64,6 +64,12 @@ class Flip7SegDisplay : public PollingComponent {
   void segment_test();
   bool is_busy() const { return this->state_ != State::IDLE; }
 
+  uint8_t get_num_digits() const { return this->num_digits_; }
+  /// Believed mechanical state of digit `pos` (0 = leftmost), 0bPABCDEFG.
+  uint8_t get_segments(uint8_t pos) const { return pos < this->num_digits_ ? this->current_[pos] : 0; }
+  /// Segments of digit `pos` whose mechanical state is known (bit set = known).
+  uint8_t get_known(uint8_t pos) const { return pos < this->num_digits_ ? this->known_[pos] : 0; }
+
  protected:
   enum class State : uint8_t { IDLE, PULSING, GAP };
 

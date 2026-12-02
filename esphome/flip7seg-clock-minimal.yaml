@@ -8,6 +8,12 @@ substitutions:
   name: flip7seg-clock
   friendly_name: Flip7Seg Clock
 
+# Optional live display preview on the web page (adds web_server). Copy
+# packages/web-preview.yaml and flip7seg-preview.js from the repo's esphome/
+# directory next to this file, then uncomment:
+# packages:
+#   web_preview: !include packages/web-preview.yaml
+
 esphome:
   name: ${name}
   friendly_name: ${friendly_name}
