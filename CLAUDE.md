@@ -19,7 +19,7 @@ docker run --rm -u $(id -u):$(id -g) -e HOME=/config/.esphome/home \
 - Use `config` instead of `compile` to only validate the YAML.
 - The PlatformIO cache and build output live in `esphome/.esphome/`, which is gitignored. Create `esphome/.esphome/home` once.
 - `esphome/secrets.yaml` is gitignored; `secrets.yaml.example` is the template.
-- **Component source:** both device configs pull `flip7seg` from GitHub (`esphome-port`, `refresh: 1d`).
+- **Component source:** both device configs pull `flip7seg` from GitHub (`esphome-port`, `refresh: 1d`). This mirrors the user's Device Builder, whose config folder contains only the device YAML and `secrets.yaml`.
   - To test local component changes, build a throwaway copy of the config with the commented-out `type: local` source enabled, or have the user push.
   - After a push, delete `esphome/.esphome/external_components/` so the cached clone is refreshed.
 - **Never flash, upload or attach to device logs (`run`/`upload`/`logs`, USB or OTA) without asking the user first.** The device is not connected to the dev host.
@@ -38,10 +38,11 @@ Flash budget (ESP8285, 1 MB): on ESP8266, ESPHome OTA uploads a gzip image that 
   - Time: `sntp` with an IANA timezone.
   - Views: the display lambda is a small sequencer driven by the `display_mode` select plus `globals` (`seq_kind`/`seq_step`) for the one-shot IP and date sequences.
   - Control: HA API plus `web_server` entities.
-- `esphome/packages/web-preview.yaml` + `esphome/flip7seg-preview.js`: an optional package for a live SVG preview on the web page.
-  - Enable it with `packages: web_preview: !include packages/web-preview.yaml`.
+- `esphome/packages/web-preview.yaml` + `esphome/packages/flip7seg-preview.js`: an optional package for a live SVG preview on the web page.
+  - `flip7seg-clock.yaml` pulls it from GitHub (`packages: web_preview: url/ref/files`); a local `!include packages/web-preview.yaml` also works.
   - It adds a "Display segments" text sensor (hex `current_`/`known_` per digit, published on change) and `web_server: js_include`.
-  - `js_include` resolves relative to the *main* config, so the package can't be pulled from git on its own.
+  - **The JS must stay next to the package YAML.** In 2026.11, file paths are looked up in the main config's folder first, then next to the YAML that declares them. That is what makes the git package work in the Device Builder, where the config folder only has the device YAML.
+  - Clear `esphome/.esphome/packages/` after a push so the cached package clone is refreshed.
 - `esphome/flip7seg-clock-minimal.yaml`: single-file config for the ESPHome Device Builder. It pulls the component from GitHub (`esphome-port`), so component changes must be pushed before it sees them.
 
 ### Hardware protocol (shared by both firmwares)

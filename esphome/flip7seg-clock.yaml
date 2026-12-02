@@ -5,7 +5,13 @@ substitutions:
 
 packages:
   # Optional live display preview on the web page; remove to disable.
-  web_preview: !include packages/web-preview.yaml
+  # For a local checkout use instead:
+  #   web_preview: !include packages/web-preview.yaml
+  web_preview:
+    url: https://github.com/bjoern-r/flip7seg_clock
+    ref: esphome-port
+    files: [esphome/packages/web-preview.yaml]
+    refresh: 1d
 
 esphome:
   name: ${name}

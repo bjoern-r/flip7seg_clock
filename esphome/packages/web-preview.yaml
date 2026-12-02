@@ -1,14 +1,21 @@
 # Optional: live preview of the flip display on the device's web page.
 #
-# Enable in a device config with
+# Enable in a device config, either straight from GitHub (nothing to copy):
+#   packages:
+#     web_preview:
+#       url: https://github.com/bjoern-r/flip7seg_clock
+#       ref: esphome-port
+#       files: [esphome/packages/web-preview.yaml]
+#       refresh: 1d
+# or from a local checkout:
 #   packages:
 #     web_preview: !include packages/web-preview.yaml
 #
 # Requirements:
 # - the display has id `flipdisp`
-# - flip7seg-preview.js sits next to the *main* config file. ESPHome resolves
-#   js_include relative to the main config, not to this package, so this
-#   package cannot be pulled from git on its own; copy both files.
+# - ESPHome >= 2026.11: js_include is looked up in the main config's directory
+#   first, then next to this package file, which is where
+#   flip7seg-preview.js lives (works for git packages too).
 
 web_server:
   version: 3
