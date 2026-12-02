@@ -10,3 +10,4 @@ web/pushtodev
 # ESPHome
 esphome/.esphome/
 esphome/secrets.yaml
+__pycache__/
