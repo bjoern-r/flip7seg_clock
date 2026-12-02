@@ -1,7 +1,7 @@
 # Minimal standalone config for the ESPHome (web) Device Builder.
 # Pulls the flip7seg display component straight from GitHub, so this one file
 # is all the builder needs. Uses the builder's own secrets.yaml
-# (wifi_ssid, wifi_password, api_encryption_key, ota_password).
+# (wifi_ssid, wifi_password, flip7api_encryption_key).
 # The full-featured config with HA/web entities is flip7seg-clock.yaml.
 
 substitutions:
@@ -34,11 +34,11 @@ logger:
 
 api:
   encryption:
-    key: !secret api_encryption_key
+    key: !secret flip7api_encryption_key
 
 ota:
   - platform: esphome
-    password: !secret ota_password
+    encryption: # reuses the api encryption key (ESPHome >= 2026.9)
 
 wifi:
   ssid: !secret wifi_ssid

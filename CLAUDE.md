@@ -14,14 +14,17 @@ The repo holds **two firmwares** for the same clock:
 Never install ESPHome or PlatformIO on the host. Run from the repo root:
 ```sh
 docker run --rm -u $(id -u):$(id -g) -e HOME=/config/.esphome/home \
-  -v "$PWD/esphome":/config ghcr.io/esphome/esphome:latest compile flip7seg-clock.yaml
+  -v "$PWD/esphome":/config ghcr.io/esphome/esphome:2026.11.0 compile flip7seg-clock.yaml
 ```
 - Use `config` instead of `compile` to only validate the YAML.
 - The PlatformIO cache and build output live in `esphome/.esphome/`, which is gitignored. Create `esphome/.esphome/home` once.
 - `esphome/secrets.yaml` is gitignored; `secrets.yaml.example` is the template.
 - **Never flash, upload or attach to device logs (`run`/`upload`/`logs`, USB or OTA) without asking the user first.** The device is not connected to the dev host.
 
-Flash budget (ESP8285, 1 MB): ESPHome OTA sends the firmware gzip-compressed, so only the *compressed* image has to fit next to the running one. Currently that is about 540 KB raw and 380 KB gzipped, against roughly 475 KB free.
+- Target ESPHome **2026.11.0** (the version the user runs). Pin the image tag; the local `latest` tag can be stale.
+- OTA uses `encryption:` (a bare block reuses the `api` key). `ota.password` is deprecated since 2026.9 and warns.
+
+Flash budget (ESP8285, 1 MB): on ESP8266, ESPHome OTA uploads a gzip image that the bootloader unpacks at reboot, so only the *compressed* image has to fit next to the running one. With 2026.11.0 the full config is about 484 KB raw and 350 KB gzipped, against roughly 475 KB free.
 
 ### Structure
 - `esphome/components/flip7seg/`: display platform modelled on ESPHome's `tm1637`. It provides a writer lambda with `print`/`printf`/`strftime(ESPTime)`/`set_raw`, plus `force_refresh()`, `clear()`, `segment_test()` and `set_pulse_length()`.
