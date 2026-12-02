@@ -18,11 +18,11 @@ logger:
 
 api:
   encryption:
-    key: !secret api_encryption_key
+    key: !secret flip7api_encryption_key
 
 ota:
   - platform: esphome
-    password: !secret ota_password
+    encryption:
 
 wifi:
   ssid: !secret wifi_ssid
@@ -35,13 +35,13 @@ wifi:
         id(seq_step) = 0;
     - component.update: flipdisp
   ap:
-    ssid: "${name} fallback"
-    password: !secret ap_password
-
+    ssid: ${name} fallback
+    password: !secret flip7_ap_password
 captive_portal:
 
 web_server:
   version: 3
+  ota: false
 
 time:
   - platform: sntp
@@ -50,14 +50,20 @@ time:
     servers:
       - 1.europe.pool.ntp.org
       - 2.europe.pool.ntp.org
-      - time-c.nist.gov
     on_time_sync:
       - component.update: flipdisp
 
 external_components:
+#  - source:
+#      type: local
+#      path: components
   - source:
-      type: local
-      path: components
+      type: git
+      url: https://github.com/bjoern-r/flip7seg_clock
+      ref: esphome-port
+      path: esphome/components
+    components: [flip7seg]
+    refresh: 1d
 
 display:
   - platform: flip7seg
