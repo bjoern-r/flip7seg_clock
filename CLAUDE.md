@@ -19,6 +19,9 @@ docker run --rm -u $(id -u):$(id -g) -e HOME=/config/.esphome/home \
 - Use `config` instead of `compile` to only validate the YAML.
 - The PlatformIO cache and build output live in `esphome/.esphome/`, which is gitignored. Create `esphome/.esphome/home` once.
 - `esphome/secrets.yaml` is gitignored; `secrets.yaml.example` is the template.
+- **Component source:** both device configs pull `flip7seg` from GitHub (`esphome-port`, `refresh: 1d`).
+  - To test local component changes, build a throwaway copy of the config with the commented-out `type: local` source enabled, or have the user push.
+  - After a push, delete `esphome/.esphome/external_components/` so the cached clone is refreshed.
 - **Never flash, upload or attach to device logs (`run`/`upload`/`logs`, USB or OTA) without asking the user first.** The device is not connected to the dev host.
 
 - Target ESPHome **2026.11.0** (the version the user runs). Pin the image tag; the local `latest` tag can be stale.
